@@ -1,0 +1,1312 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#2f7a4a" />
+  <title>EcoStream — Demo 5 Bước Kiểm kê KNK</title>
+  <link rel="icon" type="image/svg+xml" href="static/favicon.svg" />
+  <style>
+    :root {
+      --forest: #2f7a4a;
+      --forest-deep: #1f5333;
+      --forest-mid: #4b9b60;
+      --leaf: #b9e5a2;
+      --leaf-soft: #dff0d9;
+      --canvas: #fbfdfb;
+      --surface: #ffffff;
+      --surface-soft: #f5f9f4;
+      --surface-tint: #edf5e9;
+      --hairline: #d4e7d6;
+      --hairline-soft: #e2f0db;
+      --ink: #091710;
+      --ink-2: #173126;
+      --body: #3d5d4b;
+      --muted: #698574;
+
+      --ai-bg: #f0f9ff;
+      --ai-cell: #e0f2fe;
+      --ai-border: #7dd3fc;
+      --ai-ink: #075985;
+      --ai-dot: #0284c7;
+
+      --warn-cell: #fef9c3;
+      --warn-border: #facc15;
+      --warn-ink: #854d0e;
+
+      --err-bg: #fef2f2;
+      --err-border: #fecaca;
+      --err-ink: #991b1b;
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html { scroll-behavior: smooth; font-size: 16px; }
+
+    body {
+      margin: 0;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: linear-gradient(180deg, #e5f2e6 0%, #f3f9f3 50%, #e7f2e8 100%);
+      color: var(--ink-2);
+      line-height: 1.42;
+      min-height: 100vh;
+    }
+
+    .font-mono {
+      font-family: ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* ── Mobile Frame ── */
+    .shell {
+      width: 100%;
+      max-width: 440px;
+      margin: 0 auto;
+      background: var(--canvas);
+      min-height: 100vh;
+      box-shadow: 0 0 60px rgba(23, 63, 47, 0.12);
+      position: relative;
+    }
+
+    @media (min-width: 500px) {
+      body { padding: 18px 12px; }
+      .shell {
+        border-radius: 30px;
+        overflow: clip;
+        border: 1px solid var(--hairline);
+      }
+    }
+
+    /* ── Sticky Top Bar ── */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: rgba(251, 253, 251, 0.94);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--hairline-soft);
+    }
+
+    .topbar-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 9px 14px;
+      gap: 8px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .brand img.mark { width: 26px; height: 26px; object-fit: contain; }
+    .brand img.word { height: 16px; width: auto; display: block; }
+    .brand-fb { font-weight: 800; font-size: 0.95rem; color: var(--forest-deep); }
+
+    .nav-pills {
+      display: flex;
+      gap: 4px;
+    }
+
+    .npill {
+      width: 28px;
+      height: 24px;
+      border-radius: 999px;
+      border: 1px solid var(--hairline);
+      background: #fff;
+      color: var(--muted);
+      font-size: 11px;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      text-decoration: none;
+      transition: all 0.2s ease;
+    }
+
+    .npill.active {
+      background: var(--forest);
+      border-color: var(--forest);
+      color: #fff;
+      transform: scale(1.06);
+    }
+
+    .npill.done {
+      background: var(--leaf-soft);
+      border-color: #b7ddb1;
+      color: var(--forest-deep);
+    }
+
+    .prog-track { height: 3px; background: var(--hairline-soft); }
+    .prog-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--forest), var(--forest-mid), #8ad673);
+      transition: width 0.12s ease-out;
+    }
+
+    /* ── HERO (Ultra Compact) ── */
+    .hero {
+      padding: 26px 18px 24px;
+      text-align: center;
+      background:
+        radial-gradient(circle at 85% 12%, rgba(185, 229, 162, 0.5) 0%, transparent 45%),
+        radial-gradient(circle at 12% 85%, rgba(224, 242, 254, 0.55) 0%, transparent 45%),
+        linear-gradient(180deg, #eef7ee 0%, #fbfdfb 100%);
+      border-bottom: 1px solid var(--hairline-soft);
+    }
+
+    .hero-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 11px;
+      border-radius: 999px;
+      background: #fff;
+      border: 1px solid var(--hairline);
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--forest);
+    }
+
+    .hero h1 {
+      margin: 12px 0 6px;
+      font-size: 1.55rem;
+      font-weight: 900;
+      letter-spacing: -0.03em;
+      color: var(--ink);
+      line-height: 1.2;
+    }
+
+    .hero h1 span { color: var(--forest); }
+
+    .hero-sub {
+      margin: 0 auto 14px;
+      font-size: 12.5px;
+      color: var(--body);
+      max-width: 310px;
+    }
+
+    .flow-chips {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      margin-bottom: 16px;
+      flex-wrap: wrap;
+    }
+
+    .fchip {
+      padding: 6px 10px;
+      border-radius: 12px;
+      background: #fff;
+      border: 1px solid var(--hairline);
+      font-size: 11.5px;
+      font-weight: 800;
+      color: var(--ink);
+      box-shadow: 0 2px 8px rgba(23, 49, 38, 0.05);
+    }
+
+    .farrow { color: var(--forest-mid); font-weight: 900; font-size: 12px; }
+
+    .cta-scroll {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      width: 100%;
+      padding: 13px 16px;
+      border-radius: 14px;
+      background: var(--forest);
+      color: #fff;
+      font-size: 14px;
+      font-weight: 800;
+      text-decoration: none;
+      box-shadow: 0 8px 22px rgba(47, 122, 74, 0.26);
+    }
+
+    .bounce { display: inline-block; animation: bDown 1.4s infinite; }
+    @keyframes bDown {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(4px); }
+    }
+
+    .hero-law {
+      margin-top: 11px;
+      font-size: 11px;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    /* ── STEP FRAME ── */
+    .frame {
+      padding: 22px 15px 26px;
+      border-bottom: 1px solid var(--hairline-soft);
+      scroll-margin-top: 52px;
+    }
+
+    .frame:nth-of-type(even) { background: #f7fbf7; }
+
+    .reveal {
+      opacity: 0;
+      transform: translateY(20px);
+      transition: opacity 0.55s cubic-bezier(0.22, 1, 0.36, 1),
+                  transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .frame.in-view .reveal { opacity: 1; transform: translateY(0); }
+    .frame.in-view .d1 { transition-delay: 0.08s; }
+    .frame.in-view .d2 { transition-delay: 0.18s; }
+
+    /* Compact Step Header */
+    .step-head {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .step-num-big {
+      width: 34px;
+      height: 34px;
+      border-radius: 11px;
+      background: var(--forest);
+      color: #fff;
+      font-size: 15px;
+      font-weight: 900;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      box-shadow: 0 4px 12px rgba(47, 122, 74, 0.25);
+    }
+
+    .step-num-big.ai {
+      background: linear-gradient(135deg, #0284c7, #2f7a4a);
+    }
+
+    .step-head h2 {
+      margin: 0;
+      font-size: 1.08rem;
+      font-weight: 800;
+      color: var(--ink);
+      letter-spacing: -0.02em;
+      line-height: 1.2;
+    }
+
+    .step-tagline {
+      margin: 2px 0 0;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--forest);
+    }
+
+    /* ── Visual UI Mockup Card ── */
+    .ui-card {
+      background: #fff;
+      border: 1px solid var(--hairline);
+      border-radius: 18px;
+      box-shadow: 0 10px 28px rgba(23, 49, 38, 0.08);
+      overflow: hidden;
+    }
+
+    .ui-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 12px;
+      background: #e7f2e8;
+      border-bottom: 1px solid var(--hairline);
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--ink-2);
+    }
+
+    .dots { display: flex; gap: 4px; }
+    .dots span { width: 6px; height: 6px; border-radius: 50%; background: #b5d5b9; }
+    .dots span:first-child { background: var(--forest-mid); }
+
+    .ui-body { padding: 12px; }
+
+    /* ── Visual Coachmark Pointer (Floating Tooltip with Arrow) ── */
+    .coach {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 10px;
+      border-radius: 10px;
+      background: #173f2f;
+      color: #fff;
+      font-size: 11.5px;
+      font-weight: 700;
+      box-shadow: 0 6px 16px rgba(23, 63, 47, 0.24);
+      position: relative;
+      margin-bottom: 9px;
+      animation: floatSoft 2.4s ease-in-out infinite;
+    }
+
+    .coach::after {
+      content: "";
+      position: absolute;
+      bottom: -5px;
+      left: 18px;
+      width: 10px;
+      height: 10px;
+      background: #173f2f;
+      transform: rotate(45deg);
+    }
+
+    .coach.ai { background: #0369a1; }
+    .coach.ai::after { background: #0369a1; }
+
+    .coach.bottom {
+      margin-bottom: 0;
+      margin-top: 9px;
+    }
+
+    .coach.bottom::after {
+      bottom: auto;
+      top: -5px;
+    }
+
+    @keyframes floatSoft {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-2.5px); }
+    }
+
+    /* Animated Tap Hand */
+    .tap-hand {
+      display: inline-block;
+      animation: tapPulse 1.3s ease-in-out infinite;
+    }
+    @keyframes tapPulse {
+      0%, 100% { transform: scale(1) translateY(0); }
+      50% { transform: scale(1.16) translateY(-2px); }
+    }
+
+    /* ── Step 1: Auto-fill Form + Sync Arrow ── */
+    .mini-fields {
+      display: grid;
+      grid-template-columns: 1fr 84px;
+      gap: 7px;
+    }
+
+    .mfield {
+      background: var(--surface-soft);
+      border: 1px solid #cce5c0;
+      border-radius: 10px;
+      padding: 7px 9px;
+    }
+
+    .mfield.full { grid-column: 1 / -1; }
+    .mfield label { display: block; font-size: 9.5px; font-weight: 700; color: var(--muted); text-transform: uppercase; }
+    .mfield .val { font-size: 12px; font-weight: 800; color: var(--ink); margin-top: 1px; }
+
+    .frame.in-view .flash-fill {
+      animation: fillGlow 1.1s ease 0.3s 1;
+    }
+    @keyframes fillGlow {
+      0% { background: var(--surface-soft); }
+      50% { background: #d8f3c5; border-color: var(--forest); }
+      100% { background: var(--surface-soft); }
+    }
+
+    .sync-pill {
+      margin-top: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      padding: 8px 10px;
+      border-radius: 10px;
+      background: var(--surface-tint);
+      border: 1px dashed #8bc48a;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--forest-deep);
+    }
+
+    /* ── Step 2: Interactive 3 Sectors ── */
+    .sector-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+
+    .sbtn {
+      padding: 9px 4px;
+      border-radius: 11px;
+      border: 1.5px solid #cce5c0;
+      background: var(--surface-soft);
+      color: var(--forest-deep);
+      font-size: 11.5px;
+      font-weight: 800;
+      cursor: pointer;
+      transition: all 0.18s ease;
+    }
+
+    .sbtn.active {
+      background: var(--forest);
+      border-color: var(--forest);
+      color: #fff;
+      box-shadow: 0 4px 12px rgba(47, 122, 74, 0.25);
+    }
+
+    .chip-wrap {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      margin-bottom: 10px;
+    }
+
+    .echip {
+      padding: 4px 8px;
+      border-radius: 999px;
+      font-size: 10.5px;
+      font-weight: 700;
+      background: var(--leaf-soft);
+      color: var(--forest-deep);
+      border: 1px solid #b8ddb4;
+    }
+
+    .dept-list { display: flex; flex-direction: column; gap: 6px; }
+
+    .dept-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 9px;
+      border-radius: 10px;
+      background: var(--surface-soft);
+      border: 1px solid var(--hairline-soft);
+      font-size: 11.5px;
+    }
+
+    .dept-ico {
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      background: #fff;
+      border: 1px solid var(--hairline);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 14px;
+      flex-shrink: 0;
+    }
+
+    .dept-row b { color: var(--ink); display: block; font-size: 11.5px; }
+    .dept-row span { color: var(--body); font-size: 11px; }
+
+    /* ── Step 3: Upload + Live Privacy Mask ── */
+    .gap-row {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+
+    .gstat {
+      flex: 1;
+      padding: 7px 8px;
+      border-radius: 10px;
+      text-align: center;
+      font-size: 11px;
+      font-weight: 800;
+    }
+
+    .gstat.ok { background: var(--leaf-soft); color: var(--forest-deep); }
+    .gstat.ai { background: var(--ai-cell); color: var(--ai-ink); border: 1px solid var(--ai-border); }
+
+    .redact-stage {
+      background: #1b2822;
+      border-radius: 13px;
+      padding: 10px;
+      color: #fff;
+    }
+
+    .redact-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 8px;
+      gap: 6px;
+    }
+
+    .redact-top span { font-size: 11px; font-weight: 800; color: var(--leaf); }
+
+    .mask-btn {
+      padding: 5px 10px;
+      border-radius: 999px;
+      border: 1px solid rgba(185, 229, 162, 0.55);
+      background: var(--forest);
+      color: #fff;
+      font-size: 10.5px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .inv-card {
+      background: #fff;
+      color: #111827;
+      border-radius: 9px;
+      padding: 9px 10px;
+      font-size: 11px;
+    }
+
+    .inv-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 3px 0;
+    }
+
+    .secret {
+      position: relative;
+      display: inline-block;
+      padding: 1px 6px;
+      border-radius: 4px;
+      font-weight: 700;
+      overflow: hidden;
+      transition: color 0.3s ease;
+    }
+
+    .secret::before {
+      content: "■ ĐÃ CHE";
+      position: absolute;
+      inset: 0;
+      background: #0f172a;
+      color: #e2e8f0;
+      font-size: 8.5px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transform: scaleX(0);
+      transform-origin: left;
+      transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .redact-stage.masked .secret::before { transform: scaleX(1); }
+
+    .inv-keep {
+      margin-top: 6px;
+      padding: 6px 8px;
+      border-radius: 7px;
+      background: #ecfdf5;
+      border: 1.5px solid #4ade80;
+      display: flex;
+      justify-content: space-between;
+      font-weight: 800;
+      color: #14532d;
+      font-size: 11px;
+    }
+
+    /* ── Step 4: Excel Review + 1-Tap Approve + Auditor ── */
+    .rtable {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 11.5px;
+      border: 1px solid var(--hairline-soft);
+      border-radius: 11px;
+      overflow: hidden;
+    }
+
+    .rtable th {
+      background: var(--surface-soft);
+      padding: 6px 8px;
+      text-align: left;
+      font-size: 10px;
+      color: var(--muted);
+      border-bottom: 1px solid var(--hairline-soft);
+    }
+
+    .rtable td {
+      padding: 7px 8px;
+      border-bottom: 1px solid var(--hairline-soft);
+    }
+
+    .rtable tr:last-child td { border-bottom: 0; }
+
+    .val-chip {
+      display: inline-block;
+      padding: 3px 7px;
+      border-radius: 6px;
+      font-weight: 800;
+      font-size: 11px;
+    }
+
+    .val-chip.ai { background: var(--ai-cell); color: var(--ai-ink); border: 1px solid var(--ai-border); }
+    .val-chip.ok { background: var(--leaf-soft); color: var(--forest-deep); border: 1px solid #9fd49a; }
+    .val-chip.warn { background: var(--warn-cell); color: var(--warn-ink); border: 1px solid var(--warn-border); }
+
+    .btn-ok {
+      padding: 5px 10px;
+      border-radius: 8px;
+      border: 1.5px solid var(--ai-dot);
+      background: var(--ai-bg);
+      color: var(--ai-ink);
+      font-size: 11px;
+      font-weight: 800;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      white-space: nowrap;
+    }
+
+    .btn-ok.done {
+      background: var(--forest);
+      border-color: var(--forest);
+      color: #fff;
+    }
+
+    .auditor-bar {
+      margin-top: 9px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 10px;
+      border-radius: 10px;
+      background: var(--err-bg);
+      border: 1px solid var(--err-border);
+      color: var(--err-ink);
+      font-size: 11.5px;
+      font-weight: 700;
+    }
+
+    /* ── Step 5: KPI + Chart + 3 Downloads ── */
+    .kpi-top {
+      background: linear-gradient(135deg, #e7f4e7 0%, #f4faf3 100%);
+      border: 1px solid #c7e2c8;
+      border-radius: 14px;
+      padding: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 8px;
+    }
+
+    .kpi-big-num {
+      font-size: 1.65rem;
+      font-weight: 900;
+      color: var(--ink);
+      letter-spacing: -0.03em;
+      line-height: 1.1;
+    }
+
+    .grade-pill {
+      padding: 5px 10px;
+      border-radius: 10px;
+      background: var(--forest);
+      color: #fff;
+      text-align: center;
+      font-size: 11px;
+      font-weight: 800;
+    }
+
+    .scope-split {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 7px;
+      margin-bottom: 10px;
+    }
+
+    .sbox {
+      background: var(--surface-soft);
+      border: 1px solid var(--hairline-soft);
+      border-radius: 11px;
+      padding: 8px 10px;
+    }
+
+    .sbox-lbl { font-size: 10px; font-weight: 700; color: var(--muted); }
+    .sbox-val { font-size: 13.5px; font-weight: 800; color: var(--ink); margin-top: 1px; }
+
+    .chart-box {
+      background: #f7faf7;
+      border: 1px solid #e0ece0;
+      border-radius: 12px;
+      padding: 10px;
+      margin-bottom: 10px;
+    }
+
+    .chart-head {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11px;
+      font-weight: 800;
+      color: var(--ink);
+      margin-bottom: 8px;
+    }
+
+    .bars {
+      height: 92px;
+      display: flex;
+      align-items: flex-end;
+      gap: 4px;
+    }
+
+    .bcol {
+      flex: 1;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 3px;
+    }
+
+    .btrack {
+      width: 100%;
+      max-width: 16px;
+      height: 74px;
+      border-radius: 5px;
+      background: #edf5e9;
+      display: flex;
+      flex-direction: column-reverse;
+      overflow: hidden;
+    }
+
+    .bseg { width: 100%; transition: height 0.85s cubic-bezier(0.22, 1, 0.36, 1); }
+    .blbl { font-size: 9px; color: var(--muted); font-weight: 700; }
+
+    .ai-tip {
+      padding: 8px 10px;
+      border-radius: 10px;
+      background: var(--ai-bg);
+      border: 1px solid #bae6fd;
+      font-size: 11.5px;
+      color: var(--ai-ink);
+      font-weight: 600;
+      margin-bottom: 10px;
+    }
+
+    .dl-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+    }
+
+    .dl-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      gap: 3px;
+      padding: 9px 6px;
+      border-radius: 11px;
+      background: var(--surface-soft);
+      border: 1px solid var(--hairline);
+      text-decoration: none;
+      color: var(--ink);
+      font-size: 11px;
+      font-weight: 800;
+    }
+
+    .dl-btn.primary {
+      background: #e6f4e6;
+      border-color: #a9d9ab;
+      color: var(--forest-deep);
+    }
+
+    .dl-btn span.ext {
+      font-size: 9.5px;
+      font-weight: 700;
+      color: var(--muted);
+    }
+
+    /* ── Footer ── */
+    .foot {
+      padding: 20px 16px 28px;
+      text-align: center;
+      background: linear-gradient(180deg, #fbfdfb 0%, #e7f2e8 100%);
+    }
+
+    .foot-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 10px 18px;
+      border-radius: 12px;
+      background: var(--forest);
+      color: #fff;
+      font-size: 12.5px;
+      font-weight: 800;
+      text-decoration: none;
+    }
+
+    .foot-sub {
+      margin-top: 10px;
+      font-size: 11px;
+      color: var(--muted);
+      font-weight: 600;
+    }
+  </style>
+</head>
+<body>
+  <div class="shell" id="top">
+
+    <!-- ── Sticky Bar ── -->
+    <header class="topbar">
+      <div class="topbar-row">
+        <div class="brand">
+          <img src="static/logo.png" alt="EcoStream" class="mark" onerror="this.style.display='none'" />
+          <img src="static/wordmark.png" alt="EcoStream" class="word"
+               onerror="this.style.display='none'; this.nextElementSibling.style.display='block';" />
+          <span class="brand-fb" style="display:none;">EcoStream</span>
+        </div>
+        <nav class="nav-pills" aria-label="5 bước">
+          <a href="#b1" class="npill" data-s="1">1</a>
+          <a href="#b2" class="npill" data-s="2">2</a>
+          <a href="#b3" class="npill" data-s="3">3</a>
+          <a href="#b4" class="npill" data-s="4">4</a>
+          <a href="#b5" class="npill" data-s="5">5</a>
+        </nav>
+      </div>
+      <div class="prog-track"><div class="prog-fill" id="progFill"></div></div>
+    </header>
+
+    <!-- ── HERO ── -->
+    <section class="hero" data-frame="0">
+      <div class="hero-tag">🌱 EcoStream · Xem thử nhanh</div>
+      <h1>Tính lượng khí thải nhà máy<br />chỉ trong <span>5 bước</span></h1>
+      <p class="hero-sub">Lướt xuống để xem &amp; chạm thử đúng quy trình trên web chính thức.</p>
+
+      <div class="flow-chips">
+        <span class="fchip">✨ AI đọc hóa đơn</span>
+        <span class="farrow">→</span>
+        <span class="fchip">✅ Bạn duyệt lại</span>
+        <span class="farrow">→</span>
+        <span class="fchip">🧮 Máy tự tính</span>
+      </div>
+
+      <a href="#b1" class="cta-scroll">
+        <span>Vuốt xem ngay</span>
+        <span class="bounce">↓</span>
+      </a>
+      <div class="hero-law">Đúng mẫu báo cáo Nhà nước · Dành cho 2.441 cơ sở phải kê khai</div>
+    </section>
+
+    <!-- ══ BƯỚC 1 ══ -->
+    <section class="frame" id="b1" data-frame="1">
+      <div class="step-head reveal">
+        <div class="step-num-big">1</div>
+        <div>
+          <h2>Điền thông tin nhà máy</h2>
+          <p class="step-tagline">Điền 1 lần → Tự ghi sẵn vào cả 3 file báo cáo</p>
+        </div>
+      </div>
+
+      <div class="reveal d1">
+        <div class="coach">⚡ Điền đúng mẫu báo cáo Nhà nước</div>
+        <div class="ui-card">
+          <div class="ui-bar">
+            <div class="dots"><span></span><span></span><span></span></div>
+            <span>Bước 1/5 · Thông tin nhà máy</span>
+            <span style="color:var(--forest);">✓ Tự lưu</span>
+          </div>
+          <div class="ui-body">
+            <div class="mini-fields">
+              <div class="mfield flash-fill">
+                <label>Tên nhà máy *</label>
+                <div class="val">Nhà máy May Hà Nam</div>
+              </div>
+              <div class="mfield flash-fill">
+                <label>Năm *</label>
+                <div class="val font-mono">2026</div>
+              </div>
+              <div class="mfield full flash-fill">
+                <label>Ngành sản xuất</label>
+                <div class="val">Sản xuất Dệt may</div>
+              </div>
+            </div>
+            <div class="sync-pill">
+              <span>🔗 Tự chuyển sang bước sau</span>
+              <span>Không cần gõ lại</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ══ BƯỚC 2 ══ -->
+    <section class="frame" id="b2" data-frame="2">
+      <div class="step-head reveal">
+        <div class="step-num-big ai">2</div>
+        <div>
+          <h2>Tìm xem nhà máy xả thải từ đâu</h2>
+          <p class="step-tagline">Chọn ngành → AI báo ngay cần thu hóa đơn gì</p>
+        </div>
+      </div>
+
+      <div class="reveal d1">
+        <div class="coach ai"><span class="tap-hand">👆</span> Chạm thử đổi ngành bên dưới!</div>
+        <div class="ui-card">
+          <div class="ui-bar">
+            <div class="dots"><span></span><span></span><span></span></div>
+            <span>Bước 2/5 · Hỏi đáp tìm nguồn thải</span>
+            <span style="color:var(--ai-ink);" id="s2Count">5 nguồn thải</span>
+          </div>
+          <div class="ui-body">
+            <div class="sector-row">
+              <button type="button" class="sbtn active" onclick="pickSector('TEXTILE', this)">🧵 Dệt</button>
+              <button type="button" class="sbtn" onclick="pickSector('PLASTIC', this)">♻️ Nhựa</button>
+              <button type="button" class="sbtn" onclick="pickSector('FOOD', this)">❄️ Thực phẩm</button>
+            </div>
+            <div class="chip-wrap" id="s2Chips"></div>
+            <div class="dept-list" id="s2Depts"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ══ BƯỚC 3 ══ -->
+    <section class="frame" id="b3" data-frame="3">
+      <div class="step-head reveal">
+        <div class="step-num-big ai">3</div>
+        <div>
+          <h2>Tải hóa đơn &amp; Che thông tin kín</h2>
+          <p class="step-tagline">Che tên công ty, mã số thuế trước khi AI đọc ảnh</p>
+        </div>
+      </div>
+
+      <div class="reveal d1">
+        <div class="ui-card">
+          <div class="ui-bar">
+            <div class="dots"><span></span><span></span><span></span></div>
+            <span>Bước 3/5 · Tải hóa đơn lên</span>
+            <span style="color:var(--forest);">5 file</span>
+          </div>
+          <div class="ui-body">
+            <div class="gap-row">
+              <div class="gstat ok">✓ 4 file Excel/PDF đọc ngay</div>
+              <div class="gstat ai">📷 1 ảnh chụp (AI đọc)</div>
+            </div>
+
+            <div class="redact-stage" id="redactStage">
+              <div class="redact-top">
+                <span>🛡️ Bôi đen thông tin cần giữ kín</span>
+                <button type="button" class="mask-btn" id="maskBtn" onclick="toggleMask()">
+                  <span class="tap-hand">👆</span> Xem ảnh gốc
+                </button>
+              </div>
+              <div class="inv-card">
+                <div class="inv-row" style="border-bottom:1px dashed #cbd5e1; padding-bottom:5px; margin-bottom:4px;">
+                  <b>HÓA ĐƠN MUA DẦU</b>
+                  <span class="font-mono">15/06/2026</span>
+                </div>
+                <div class="inv-row">
+                  <span>Công ty:</span>
+                  <span class="secret font-mono">EcoGarment JSC</span>
+                </div>
+                <div class="inv-row">
+                  <span>Mã số thuế:</span>
+                  <span class="secret font-mono">0700 812 945</span>
+                </div>
+                <div class="inv-row">
+                  <span>Số TK:</span>
+                  <span class="secret font-mono">1903 4567 8901</span>
+                </div>
+                <div class="inv-keep">
+                  <span>✨ AI chỉ đọc số liệu: Dầu DO</span>
+                  <span class="font-mono">4,200 lít</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="coach bottom">🔒 Thông tin công ty được che kín · AI chỉ nhìn thấy số lít dầu</div>
+      </div>
+    </section>
+
+    <!-- ══ BƯỚC 4 ══ -->
+    <section class="frame" id="b4" data-frame="4">
+      <div class="step-head reveal">
+        <div class="step-num-big">4</div>
+        <div>
+          <h2>Kiểm tra số liệu &amp; Tự bắt lỗi sai</h2>
+          <p class="step-tagline">Bấm duyệt số AI đọc · Tự báo khi số liệu bất thường</p>
+        </div>
+      </div>
+
+      <div class="reveal d1">
+        <div class="coach ai"><span class="tap-hand">👆</span> Bấm nút "Duyệt" trên dòng màu xanh!</div>
+        <div class="ui-card">
+          <div class="ui-bar">
+            <div class="dots"><span></span><span></span><span></span></div>
+            <span>Bước 4/5 · Kiểm tra bảng số liệu</span>
+            <span id="s4Status" style="color:var(--ai-ink);">1 ô chờ duyệt</span>
+          </div>
+          <div class="ui-body">
+            <table class="rtable">
+              <thead>
+                <tr>
+                  <th>Nhiên liệu / Điện</th>
+                  <th>Số lượng</th>
+                  <th>Trạng thái</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><b>Than lò hơi · T1</b></td>
+                  <td><span class="val-chip font-mono">18,850 kg</span></td>
+                  <td style="color:var(--forest); font-weight:800;">✓ Từ Excel</td>
+                </tr>
+                <tr>
+                  <td><b>Dầu chạy máy · T6</b></td>
+                  <td><span class="val-chip ai font-mono" id="aiValChip">4,200 lít</span></td>
+                  <td>
+                    <button type="button" class="btn-ok" id="btnApprove" onclick="approveCell()">
+                      👆 Duyệt
+                    </button>
+                  </td>
+                </tr>
+                <tr>
+                  <td><b>Tiền điện · T7</b></td>
+                  <td><span class="val-chip warn font-mono">67,498 MWh?</span></td>
+                  <td style="color:var(--warn-ink); font-weight:800;">⚠ Xem lại</td>
+                </tr>
+              </tbody>
+            </table>
+
+            <div class="auditor-bar">
+              <span>🚨</span>
+              <span>Cảnh báo: Điện tháng 7 cao gấp 1.000 lần (có thể nhầm đơn vị!)</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ══ BƯỚC 5 ══ -->
+    <section class="frame" id="b5" data-frame="5">
+      <div class="step-head reveal">
+        <div class="step-num-big">5</div>
+        <div>
+          <h2>Xem kết quả &amp; Tải 3 file báo cáo</h2>
+          <p class="step-tagline">Máy tự tính lượng khí thải · Tải thử file mẫu thật ngay</p>
+        </div>
+      </div>
+
+      <div class="reveal d1">
+        <div class="ui-card">
+          <div class="ui-bar">
+            <div class="dots"><span></span><span></span><span></span></div>
+            <span>EcoGarment JSC · 2026</span>
+            <span style="color:var(--forest);">✓ Hoàn tất</span>
+          </div>
+          <div class="ui-body">
+            <div class="kpi-top">
+              <div>
+                <div class="sbox-lbl" style="color:var(--forest); text-transform:uppercase;">Tổng lượng khí thải cả năm</div>
+                <div class="kpi-big-num font-mono"><span data-count="7586.37">0.00</span> <span style="font-size:12px; font-weight:700; color:var(--muted);">tấn CO₂</span></div>
+              </div>
+              <div class="grade-pill">Tin cậy cao<br /><span class="font-mono" style="font-size:10px; opacity:.9;">92.4%</span></div>
+            </div>
+
+            <div class="scope-split">
+              <div class="sbox">
+                <div class="sbox-lbl">Đốt nhiên liệu (93.8%)</div>
+                <div class="sbox-val font-mono"><span data-count="7113.22">0.00</span> tấn</div>
+              </div>
+              <div class="sbox">
+                <div class="sbox-lbl">Dùng điện lưới (6.2%)</div>
+                <div class="sbox-val font-mono"><span data-count="473.16">0.00</span> tấn</div>
+              </div>
+            </div>
+
+            <div class="chart-box">
+              <div class="chart-head">
+                <span>Khí thải từng tháng</span>
+                <span style="font-weight:700; color:var(--muted);">
+                  <span style="color:#2f7a4a;">■</span> Nhiên liệu &nbsp;<span style="color:#8cd06c;">■</span> Điện
+                </span>
+              </div>
+              <div class="bars" id="barsWrap"></div>
+            </div>
+
+            <div class="ai-tip">
+              ✨ <b>AI gợi ý:</b> Lò hơi than chiếm tới 93.8% khí thải → Nên chuyển dần sang củi/viên nén gỗ để giảm thải mạnh nhất.
+            </div>
+
+            <div class="dl-grid">
+              <a href="demo-assets/Bang_khao_sat_da_dien.xlsx" download class="dl-btn primary">
+                <span>📊</span>
+                <span>Bảng số liệu</span>
+                <span class="ext font-mono">.xlsx ↓</span>
+              </a>
+              <a href="demo-assets/GHGs_inventory_da_tinh.xlsx" download class="dl-btn">
+                <span>📈</span>
+                <span>File tính toán</span>
+                <span class="ext font-mono">.xlsx ↓</span>
+              </a>
+              <a href="demo-assets/Bao_cao_kiem_ke_KNK.docx" download class="dl-btn">
+                <span>📄</span>
+                <span>Báo cáo Word</span>
+                <span class="ext font-mono">.docx ↓</span>
+              </a>
+            </div>
+          </div>
+        </div>
+        <div class="coach bottom"><span class="tap-hand">👆</span> Chạm vào 3 ô trên để tải xem file báo cáo mẫu thật!</div>
+      </div>
+    </section>
+
+    <!-- ── FOOTER ── -->
+    <footer class="foot">
+      <a href="#top" class="foot-btn">↑ Xem lại từ Bước 1</a>
+      <div class="foot-sub">EcoStream · Inno-Inspiration USTH 2026</div>
+    </footer>
+  </div>
+
+  <script>
+    // ── Step 2 Data ──
+    const SECTORS = {
+      TEXTILE: {
+        count: '5 nguồn thải',
+        chips: ['🔥 Lò hơi đốt nhiên liệu', '🚜 Xe nâng, xe tải', '⚡ Điện lưới EVN', '💨 Hơi mua ngoài', '💧 Xử lý nước thải'],
+        depts: [
+          { ico: '🧾', name: 'Kế toán', txt: 'Hóa đơn điện, hơi mua ngoài, than/dầu' },
+          { ico: '⚙️', name: 'Kỹ thuật', txt: 'Sổ theo dõi lò hơi & nước thải' }
+        ]
+      },
+      PLASTIC: {
+        count: '4 nguồn thải',
+        chips: ['⚡ Điện lưới EVN', '☀️ Điện mặt trời', '❄️ Máy làm lạnh (gas)', '🔌 Máy phát dự phòng'],
+        depts: [
+          { ico: '🧾', name: 'Kế toán', txt: 'Hóa đơn điện 3 ca, điện mái nhà' },
+          { ico: '🔧', name: 'Bảo trì', txt: 'Phiếu nạp gas máy làm lạnh' }
+        ]
+      },
+      FOOD: {
+        count: '4 nguồn thải',
+        chips: ['🔥 Lò hơi dùng gas', '❄️ Kho lạnh bảo quản', '🚚 Xe tải đông lạnh', '💧 Trạm nước thải'],
+        depts: [
+          { ico: '🧾', name: 'Kế toán', txt: 'Hóa đơn điện, gas lò hơi, dầu xe tải' },
+          { ico: '🧊', name: 'Kỹ thuật lạnh', txt: 'Phiếu nạp gas kho lạnh & nước thải' }
+        ]
+      }
+    };
+
+    function pickSector(code, btn) {
+      document.querySelectorAll('.sbtn').forEach(b => b.classList.remove('active'));
+      if (btn) btn.classList.add('active');
+      const d = SECTORS[code];
+      document.getElementById('s2Count').textContent = d.count;
+      document.getElementById('s2Chips').innerHTML = d.chips.map(c => `<span class="echip">${c}</span>`).join('');
+      document.getElementById('s2Depts').innerHTML = d.depts.map(x => `
+        <div class="dept-row">
+          <div class="dept-ico">${x.ico}</div>
+          <div><b>${x.name}</b><span>${x.txt}</span></div>
+        </div>
+      `).join('');
+    }
+
+    // ── Step 3: Privacy Mask Toggle & Auto-trigger ──
+    let maskAutoPlayed = false;
+    function toggleMask() {
+      const stage = document.getElementById('redactStage');
+      const btn = document.getElementById('maskBtn');
+      const isMasked = stage.classList.toggle('masked');
+      btn.innerHTML = isMasked ? '👁️ Xem gốc' : '🛡️ Che lại';
+    }
+
+    // ── Step 4: 1-Tap Approve ──
+    let approved = false;
+    function approveCell() {
+      approved = !approved;
+      const chip = document.getElementById('aiValChip');
+      const btn = document.getElementById('btnApprove');
+      const st = document.getElementById('s4Status');
+      chip.className = `val-chip font-mono ${approved ? 'ok' : 'ai'}`;
+      btn.className = `btn-ok ${approved ? 'done' : ''}`;
+      btn.textContent = approved ? '✓ Đã duyệt' : '👆 Duyệt';
+      st.textContent = approved ? '✓ Đã duyệt hết' : '1 ô chờ duyệt';
+      st.style.color = approved ? 'var(--forest)' : 'var(--ai-ink)';
+    }
+
+    // ── Step 5: Monthly Chart + Count-up ──
+    const MONTHLY = [
+      [1, 531.3, 32.7], [2, 542.5, 30.4], [3, 553.7, 35.1], [4, 564.8, 37.8],
+      [5, 576.0, 42.2], [6, 587.2, 46.8], [7, 598.4, 48.7], [8, 609.5, 47.8],
+      [9, 620.7, 42.7], [10, 631.9, 38.6], [11, 643.1, 35.9], [12, 654.2, 34.5]
+    ];
+
+    function initBars() {
+      const max = Math.max(...MONTHLY.map(x => x[1] + x[2]));
+      document.getElementById('barsWrap').innerHTML = MONTHLY.map(([m, s1, s2]) => `
+        <div class="bcol">
+          <div class="btrack">
+            <div class="bseg" data-h="${(s1 / max * 100).toFixed(1)}%" style="height:0%; background:#2f7a4a;"></div>
+            <div class="bseg" data-h="${(s2 / max * 100).toFixed(1)}%" style="height:0%; background:#a8d987;"></div>
+          </div>
+          <span class="blbl font-mono">T${m}</span>
+        </div>
+      `).join('');
+    }
+
+    let step5Done = false;
+    function runStep5Anim() {
+      if (step5Done) return;
+      step5Done = true;
+      document.querySelectorAll('#barsWrap .bseg').forEach((el, i) => {
+        setTimeout(() => { el.style.height = el.dataset.h; }, 50 + i * 25);
+      });
+      document.querySelectorAll('[data-count]').forEach(el => {
+        const target = parseFloat(el.dataset.count);
+        const start = performance.now();
+        function step(now) {
+          const t = Math.min(1, (now - start) / 850);
+          const cur = target * (1 - Math.pow(1 - t, 3));
+          el.textContent = cur.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+          if (t < 1) requestAnimationFrame(step);
+        }
+        requestAnimationFrame(step);
+      });
+    }
+
+    // ── Scroll Observers ──
+    const pills = document.querySelectorAll('.npill');
+    const revObs = new IntersectionObserver(entries => {
+      entries.forEach(e => {
+        if (!e.isIntersecting) return;
+        e.target.classList.add('in-view');
+        if (e.target.id === 'b3' && !maskAutoPlayed) {
+          maskAutoPlayed = true;
+          setTimeout(() => {
+            document.getElementById('redactStage').classList.add('masked');
+            document.getElementById('maskBtn').innerHTML = '👁️ Xem gốc';
+          }, 450);
+        }
+        if (e.target.id === 'b5') runStep5Anim();
+      });
+    }, { threshold: 0.22 });
+
+    document.querySelectorAll('.frame').forEach(f => revObs.observe(f));
+
+    const actObs = new IntersectionObserver(entries => {
+      entries.forEach(e => {
+        if (!e.isIntersecting) return;
+        const n = Number(e.target.dataset.frame || 0);
+        pills.forEach(p => {
+          const s = Number(p.dataset.s);
+          p.classList.toggle('active', s === n);
+          p.classList.toggle('done', n > 0 && s < n);
+        });
+      });
+    }, { rootMargin: '-30% 0px -50% 0px', threshold: 0.01 });
+
+    document.querySelectorAll('[data-frame]').forEach(f => actObs.observe(f));
+
+    window.addEventListener('scroll', () => {
+      const d = document.documentElement;
+      const pct = (window.scrollY / Math.max(1, d.scrollHeight - window.innerHeight)) * 100;
+      document.getElementById('progFill').style.width = Math.min(100, Math.max(0, pct)).toFixed(1) + '%';
+    }, { passive: true });
+
+    pickSector('TEXTILE', document.querySelector('.sbtn'));
+    initBars();
+  </script>
+</body>
+</html>
